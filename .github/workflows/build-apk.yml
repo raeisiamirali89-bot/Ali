@@ -14,34 +14,35 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Extract Android project
         run: unzip -q source.zip
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
 
       - name: Set up Gradle (follow project wrapper)
-        uses: gradle/actions/setup-gradle@v4
-        # بدون gradle-version — Wrapper پروژه نسخه را تعیین می‌کند
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''   # جلوگیری از نصب بسته حذف‌شده 'tools'
 
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmdline-tools;latest"
 
-      - name: Verify gradlew exists
+      - name: Verify gradlew exists and is executable
         run: |
           if [ ! -f dana_build/gradlew ]; then
-            echo "❌ gradlew not found!"
+            echo "❌ gradlew not found in dana_build/"
             ls -la dana_build
             exit 1
           fi
@@ -50,7 +51,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: dana_build
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace --info
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
