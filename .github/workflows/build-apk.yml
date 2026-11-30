@@ -28,10 +28,7 @@ jobs:
 
       - name: Set up Gradle (follow project wrapper)
         uses: gradle/actions/setup-gradle@v4
-        with:
-          # در صورت نیاز می‌توانید gradle-version را مشخص کنید،
-          # اما بهتر است Wrapper پروژه تعیین‌کننده باشد
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+        # بدون gradle-version — Wrapper پروژه نسخه را تعیین می‌کند
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -39,14 +36,21 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmdline-tools;latest"
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Make gradlew executable
-        run: chmod +x dana_build/gradlew
+      - name: Verify gradlew exists
+        run: |
+          if [ ! -f dana_build/gradlew ]; then
+            echo "❌ gradlew not found!"
+            ls -la dana_build
+            exit 1
+          fi
+          chmod +x dana_build/gradlew
+          echo "✅ gradlew is ready"
 
       - name: Build debug APK
         working-directory: dana_build
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace --info
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
