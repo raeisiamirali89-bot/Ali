@@ -26,8 +26,17 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Set up Gradle (follow project wrapper)
+      - name: Show Gradle wrapper properties
+        run: |
+          echo "📄 gradle-wrapper.properties:"
+          cat dana_build/gradle/wrapper/gradle-wrapper.properties || echo "⚠️ properties not found"
+          echo "📦 wrapper jar:"
+          ls -l dana_build/gradle/wrapper/gradle-wrapper.jar || echo "⚠️ wrapper jar not found"
+
+      - name: Set up Gradle (version from wrapper properties)
         uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 'wrapper'   # نسخه را از gradle-wrapper.properties می‌خواند
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -39,19 +48,9 @@ jobs:
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmdline-tools;latest"
 
-      - name: Verify gradlew exists and is executable
-        run: |
-          if [ ! -f dana_build/gradlew ]; then
-            echo "❌ gradlew not found in dana_build/"
-            ls -la dana_build
-            exit 1
-          fi
-          chmod +x dana_build/gradlew
-          echo "✅ gradlew is ready"
-
       - name: Build debug APK
         working-directory: dana_build
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
